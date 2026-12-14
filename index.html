@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>臺中菜單 POS1</title>
+<title>朵真緗亞館 POS</title>
 <style>
 * { box-sizing: border-box; }
 body {
@@ -236,7 +236,7 @@ canvas#preview { width: 320px; height: 240px; background: #fff; border: 1px dash
 (function() {
   const POS_ACCESS_PIN = '8888';
   const ADMIN_PIN = '1234';
-  const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwt71fYGO_KVA0Q9WK5ZITf7H2i-yNMNA7vCweAYpKrVOOTvo7px_DdPpRiMqC_31sh/exec';
+  const SHEET_API_URL = '請貼上你的_APPS_SCRIPT_網址';
   const REQUIRE_BT_BEFORE_SYNC = false;
   const LOGO_SRC = './logo.png';
   const LINE_LINE = '自取LineID:@rxq0749t';
@@ -266,8 +266,9 @@ canvas#preview { width: 320px; height: 240px; background: #fff; border: 1px dash
     '真緗Coffee': ['真緗原液'],
     '特濃Coffee': ['真緗原液'],
     '緗檸Coffee': ['真緗原液', '檸檬片'],
-    '特檸綠Coffee': ['真緗原液', '檸檬片', '綠茶液'],
-    '柚緗紅熱Coffee': ['砂糖', '柚子醬', '真緗原液', '紅茶液'],
+    '特檸綠Coffee': ['真緗原液', '檸檬片', ['綠茶液', '綠茶包']],
+    // 中括號裡再包一層 = 「二選一」，其中一種還有貨就能賣
+    '柚緗紅熱Coffee': ['砂糖', '柚子醬', '真緗原液', ['紅茶液', '紅茶包']],
     '黑Coffee': ['黑咖原液'],
     '老黑Coffee': ['黑咖原液', '黑糖'],
     '特調黑拿鐵Coffee': ['黑咖原液', '奶粉'],
@@ -309,11 +310,21 @@ canvas#preview { width: 320px; height: 240px; background: #fff; border: 1px dash
     }
     const reqMats = getRequiredMaterials(drinkName, flavorLabel);
     const invArr = sheetData.inventory || [];
-    for (const mName of reqMats) {
+    const matOk = (mName) => {
       const found = invArr.find(x => x.name === mName);
-      if (found) {
-        if (found.status === '下架') return `${mName}已下架`;
-        if (Number(found.stock || 0) <= 0) return `${mName}已售完`;
+      if (!found) return true;
+      return found.status !== '下架' && Number(found.stock || 0) > 0;
+    };
+    for (const need of reqMats) {
+      if (Array.isArray(need)) {
+        // 二選一：全部都不能用才擋下
+        if (!need.some(matOk)) return `${need.join('／')}皆缺`;
+      } else {
+        const found = invArr.find(x => x.name === need);
+        if (found) {
+          if (found.status === '下架') return `${need}已下架`;
+          if (Number(found.stock || 0) <= 0) return `${need}已售完`;
+        }
       }
     }
     return '';
